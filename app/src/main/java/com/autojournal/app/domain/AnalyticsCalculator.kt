@@ -239,11 +239,10 @@ object AnalyticsCalculator {
             val laborSum = maintItems.sumOf { it.laborCost }
             val maintSum = materialsSum + laborSum
             val grand = fuelSum + maintSum
-            val costPerKm = if (distanceKm != null && distanceKm > 0 && sortedCurrencies.size == 1) {
-                grand / distanceKm.toDouble()
-            } else {
-                null
-            }
+            val canCalcPerKm = distanceKm != null && distanceKm > 0 && sortedCurrencies.size == 1
+            val fuelCostPerKm = if (canCalcPerKm) fuelSum / distanceKm!!.toDouble() else null
+            val maintenanceCostPerKm = if (canCalcPerKm) maintSum / distanceKm!!.toDouble() else null
+            val costPerKm = if (canCalcPerKm) grand / distanceKm!!.toDouble() else null
             CurrencyBreakdown(
                 currency = currency,
                 fuelTotal = fuelSum,
@@ -251,6 +250,8 @@ object AnalyticsCalculator {
                 maintenanceLaborTotal = laborSum,
                 maintenanceTotal = maintSum,
                 grandTotal = grand,
+                fuelCostPerKm = fuelCostPerKm,
+                maintenanceCostPerKm = maintenanceCostPerKm,
                 costPerKm = costPerKm
             )
         }

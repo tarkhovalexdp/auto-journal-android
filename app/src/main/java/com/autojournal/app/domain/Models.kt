@@ -108,6 +108,8 @@ data class CurrencyBreakdown(
     val maintenanceLaborTotal: Double,
     val maintenanceTotal: Double,
     val grandTotal: Double,
+    val fuelCostPerKm: Double?,
+    val maintenanceCostPerKm: Double?,
     val costPerKm: Double?
 )
 

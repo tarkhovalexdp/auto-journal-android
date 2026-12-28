@@ -422,6 +422,8 @@ fun ExpenseProportionBar(
     val total = fuelAmount + maintenanceAmount
     val fuelRatio = if (total > 0) (fuelAmount / total).toFloat().coerceIn(0f, 1f) else 0f
     val maintRatio = if (total > 0) (maintenanceAmount / total).toFloat().coerceIn(0f, 1f) else 0f
+    val fuelPct = if (total > 0) kotlin.math.round(fuelRatio * 100f).toInt() else 0
+    val maintPct = if (total > 0) 100 - fuelPct else 0
     val emptyBg = MaterialTheme.colorScheme.surfaceVariant
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -454,11 +456,145 @@ fun ExpenseProportionBar(
         ) {
             LegendDot(
                 color = FuelAmber,
-                text = "Топливо ${(fuelRatio * 100).toInt()}%"
+                text = "Топливо $fuelPct%"
             )
             LegendDot(
                 color = ServiceTeal,
-                text = "ТО ${(maintRatio * 100).toInt()}%"
+                text = "ТО $maintPct%"
+            )
+        }
+    }
+}
+
+@Composable
+fun ExpensePieChart(
+    fuelAmount: Double,
+    maintenanceAmount: Double,
+    currency: AppCurrency,
+    modifier: Modifier = Modifier
+) {
+    val total = fuelAmount + maintenanceAmount
+    val fuelRatio = if (total > 0) (fuelAmount / total).toFloat().coerceIn(0f, 1f) else 0f
+    val fuelPct = if (total > 0) kotlin.math.round(fuelRatio * 100f).toInt() else 0
+    val maintPct = if (total > 0) 100 - fuelPct else 0
+    val emptyRingColor = MaterialTheme.colorScheme.surfaceVariant
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(138.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.size(138.dp)) {
+                val strokeWidth = 24.dp.toPx()
+                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
+
+                if (total <= 0.0) {
+                    drawArc(
+                        color = emptyRingColor,
+                        startAngle = 0f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth)
+                    )
+                } else {
+                    val hasBoth = fuelAmount > 0.0 && maintenanceAmount > 0.0
+                    val gapDeg = if (hasBoth) 3f else 0f
+                    val fuelSweep = (360f * fuelRatio - gapDeg).coerceAtLeast(if (fuelAmount > 0.0) 2f else 0f)
+                    val maintSweep = (360f * (1f - fuelRatio) - gapDeg).coerceAtLeast(if (maintenanceAmount > 0.0) 2f else 0f)
+
+                    if (fuelAmount > 0.0) {
+                        drawArc(
+                            color = FuelAmber,
+                            startAngle = -90f + gapDeg / 2f,
+                            sweepAngle = fuelSweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+                        )
+                    }
+                    if (maintenanceAmount > 0.0) {
+                        drawArc(
+                            color = ServiceTeal,
+                            startAngle = -90f + 360f * fuelRatio + gapDeg / 2f,
+                            sweepAngle = maintSweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+                        )
+                    }
+                }
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "Всего",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = Formatters.money(total, currency, compact = true),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            PieLegendRow(
+                color = FuelAmber,
+                title = "Топливо",
+                percent = fuelPct,
+                amount = Formatters.money(fuelAmount, currency, compact = true)
+            )
+            PieLegendRow(
+                color = ServiceTeal,
+                title = "Обслуживание",
+                percent = maintPct,
+                amount = Formatters.money(maintenanceAmount, currency, compact = true)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PieLegendRow(
+    color: Color,
+    title: String,
+    percent: Int,
+    amount: String
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .size(12.dp)
+                .clip(CircleShape)
+                .background(color)
+        )
+        Spacer(Modifier.width(8.dp))
+        Column {
+            Text(
+                text = "$title · $percent%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = amount,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

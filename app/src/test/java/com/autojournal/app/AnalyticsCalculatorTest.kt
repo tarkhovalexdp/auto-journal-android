@@ -115,5 +115,22 @@ class AnalyticsCalculatorTest {
         assertEquals(2800.0, uah.maintenanceTotal, 0.01)
         assertEquals(5800.0, uah.grandTotal, 0.01)
         assertEquals(60.0, eur.fuelTotal, 0.01)
+
+        // Single-car, single-currency period should compute separate cost per km values
+        val skodaSummary = AnalyticsCalculator.computeFinanceSummary(
+            cars = cars,
+            allFuelEntries = fuels,
+            allMaintenanceEntries = maints,
+            selectedCarId = 1L,
+            startDateMillis = start,
+            endDateMillis = end,
+            preferredCurrency = AppCurrency.UAH,
+            zoneId = zone
+        )
+        assertEquals(500, skodaSummary.distanceKm)
+        val skodaUah = skodaSummary.breakdowns.single()
+        assertEquals(6.0, skodaUah.fuelCostPerKm!!, 0.01)        // 3000 / 500
+        assertEquals(5.6, skodaUah.maintenanceCostPerKm!!, 0.01) // 2800 / 500
+        assertEquals(11.6, skodaUah.costPerKm!!, 0.01)           // 5800 / 500
     }
 }

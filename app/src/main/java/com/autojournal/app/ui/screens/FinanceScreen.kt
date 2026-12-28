@@ -25,9 +25,11 @@ import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.LocalGasStation
+import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,7 @@ import com.autojournal.app.domain.FinanceSummary
 import com.autojournal.app.domain.TimelineExpenseItem
 import com.autojournal.app.ui.FinanceFilterState
 import com.autojournal.app.ui.components.EmptyStateCard
+import com.autojournal.app.ui.components.ExpensePieChart
 import com.autojournal.app.ui.components.ExpenseProportionBar
 import com.autojournal.app.ui.components.Formatters
 import com.autojournal.app.ui.components.MonthlyExpensesChart
@@ -282,6 +286,8 @@ private fun FinanceTotalsCard(
     maintenanceCount: Int,
     totalLiters: Double
 ) {
+    var showPieChart by remember { mutableStateOf(false) }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -289,26 +295,78 @@ private fun FinanceTotalsCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Всего расходов (${breakdown.currency.code})",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = Formatters.money(breakdown.grandTotal, breakdown.currency),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Всего расходов (${breakdown.currency.code})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = Formatters.money(breakdown.grandTotal, breakdown.currency),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
 
-            Spacer(Modifier.height(14.dp))
+                FilterChip(
+                    selected = showPieChart,
+                    onClick = { showPieChart = !showPieChart },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.PieChart,
+                            contentDescription = "Круговая диаграмма",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = if (showPieChart) "Полоса" else "Диаграмма",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                )
+            }
 
-            ExpenseProportionBar(
-                fuelAmount = breakdown.fuelTotal,
-                maintenanceAmount = breakdown.maintenanceTotal
-            )
+            Spacer(Modifier.height(12.dp))
 
-            Spacer(Modifier.height(14.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { showPieChart = !showPieChart }
+                    .padding(vertical = 4.dp)
+            ) {
+                if (showPieChart) {
+                    ExpensePieChart(
+                        fuelAmount = breakdown.fuelTotal,
+                        maintenanceAmount = breakdown.maintenanceTotal,
+                        currency = breakdown.currency
+                    )
+                } else {
+                    ExpenseProportionBar(
+                        fuelAmount = breakdown.fuelTotal,
+                        maintenanceAmount = breakdown.maintenanceTotal
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (showPieChart) {
+                        "Нажмите, чтобы переключить на полосу"
+                    } else {
+                        "Нажмите для просмотра круговой диаграммы"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -388,52 +446,122 @@ private fun EfficiencyMetricsCard(summary: FinanceSummary) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Пробег за период",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = summary.distanceKm?.let { Formatters.km(it) } ?: "—",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Пробег за период",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = summary.distanceKm?.let { Formatters.km(it) } ?: "—",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Средний расход",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = summary.averageConsumptionPer100Km?.let { Formatters.consumption(it) } ?: "—",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
-            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+
+            HorizontalDivider()
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Средний расход",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = "Стоимость 1 км пробега",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
-                    text = summary.averageConsumptionPer100Km?.let { Formatters.consumption(it) } ?: "—",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "Цена 1 км",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = singleBreakdown?.costPerKm?.let {
-                        Formatters.money(it, singleBreakdown.currency)
-                    } ?: "—",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    CostPerKmTile(
+                        label = "Топливо",
+                        value = singleBreakdown?.fuelCostPerKm?.let {
+                            Formatters.money(it, singleBreakdown.currency)
+                        } ?: "—",
+                        accent = FuelAmber,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CostPerKmTile(
+                        label = "Обслуживание",
+                        value = singleBreakdown?.maintenanceCostPerKm?.let {
+                            Formatters.money(it, singleBreakdown.currency)
+                        } ?: "—",
+                        accent = ServiceTeal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CostPerKmTile(
+                        label = "Общий",
+                        value = singleBreakdown?.costPerKm?.let {
+                            Formatters.money(it, singleBreakdown.currency)
+                        } ?: "—",
+                        accent = MaterialTheme.colorScheme.primary,
+                        highlighted = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun CostPerKmTile(
+    label: String,
+    value: String,
+    accent: Color,
+    highlighted: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                if (highlighted) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                }
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = accent,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

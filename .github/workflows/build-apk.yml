@@ -36,26 +36,30 @@ jobs:
       - name: Prepare APK for download
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/AutoJournal-v1.0.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/AutoJournal-v1.1.0.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: AutoJournal-APK
-          path: dist/AutoJournal-v1.0.0.apk
+          path: dist/AutoJournal-v1.1.0.apk
 
       - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="latest"
+          NOTES="Автоматическая облачная сборка **Автожурнал v1.1.0**:
+          - Раздельный расчёт стоимости 1 км (топливо, обслуживание и общий)
+          - Новый ярлык приложения (заправочная колонка + гаечный ключ)
+          - Кликабельная круговая диаграмма расходов «Топливо / Обслуживание»"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/AutoJournal-v1.0.0.apk --clobber
+            gh release upload "$TAG" dist/AutoJournal-v1.1.0.apk --clobber
             gh release edit "$TAG" \
-              --title "Автожурнал v1.0.0 (Android APK)" \
-              --notes "Автоматическая облачная сборка Android-приложения **Автожурнал**. Скачайте \`AutoJournal-v1.0.0.apk\` на телефон и установите."
+              --title "Автожурнал v1.1.0 (Android APK)" \
+              --notes "$NOTES"
           else
-            gh release create "$TAG" dist/AutoJournal-v1.0.0.apk \
-              --title "Автожурнал v1.0.0 (Android APK)" \
-              --notes "Автоматическая облачная сборка Android-приложения **Автожурнал**. Скачайте \`AutoJournal-v1.0.0.apk\` на телефон и установите."
+            gh release create "$TAG" dist/AutoJournal-v1.1.0.apk \
+              --title "Автожурнал v1.1.0 (Android APK)" \
+              --notes "$NOTES"
           fi
